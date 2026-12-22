@@ -15,7 +15,7 @@ export const authenticateUser = catchErrors(async (req, _res, next) => {
   }
   const user = await User.findOne({ where: { id: userId } });
   if (!user) {
-    throw new InvalidTokenError('Authentication token is invalid: User not found.');
+    throw new InvalidTokenError(`Authentication token is invalid: User not found (sub ${userId}).`);
   }
   req.currentUser = user;
   next();

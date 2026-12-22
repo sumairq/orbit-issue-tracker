@@ -16,8 +16,9 @@ export const verifyToken = (token: string): { [key: string]: any } => {
     if (isPlainObject(payload)) {
       return payload as { [key: string]: any };
     }
-    throw new Error();
+    throw new Error('Token payload is not an object.');
   } catch (error) {
-    throw new InvalidTokenError();
+    const detail = error instanceof Error ? error.message : 'unknown error';
+    throw new InvalidTokenError(`JWT verification failed: ${detail}`);
   }
 };
