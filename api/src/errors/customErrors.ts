@@ -30,7 +30,7 @@ export class BadUserInputError extends CustomError {
 }
 
 export class InvalidTokenError extends CustomError {
-  constructor(message = 'Authentication token is invalid LEARNING ABOUT ERRORS.') {
+  constructor(message = 'Authentication token is invalid.') {
     super(message, 'INVALID_TOKEN', 401);
   }
 }
