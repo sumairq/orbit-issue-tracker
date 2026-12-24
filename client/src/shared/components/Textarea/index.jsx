@@ -24,8 +24,8 @@ const Textarea = forwardRef(({ className, invalid, onChange, ...textareaProps },
   <StyledTextarea className={className} invalid={invalid}>
     <TextareaAutoSize
       {...textareaProps}
-      onChange={event => onChange(event.target.value, event)}
-      inputRef={ref || undefined}
+      onChange={(event) => onChange(event.target.value, event)}
+      ref={ref}
     />
   </StyledTextarea>
 ));
