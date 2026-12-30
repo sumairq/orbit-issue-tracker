@@ -1,7 +1,7 @@
 import React from 'react';
 import { Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
 
-import useApi from 'shared/hooks/api';
+import useApi, { queryCache } from 'shared/hooks/api';
 import toast from 'shared/utils/toast';
 import { updateArrayItemById } from 'shared/utils/javascript';
 import { createQueryParamModalHelpers } from 'shared/utils/queryParamModal';
@@ -47,9 +47,10 @@ const Project = () => {
     }));
   };
 
-  const handleSwitchBoard = async projectId => {
+  const handleSwitchBoard = async (projectId) => {
     try {
       await switchBoardApi({ projectId });
+      queryCache.invalidate((key) => key === '/project' || key.startsWith('/issues'));
       await fetchProject();
       navigate('/project/board');
     } catch (switchError) {

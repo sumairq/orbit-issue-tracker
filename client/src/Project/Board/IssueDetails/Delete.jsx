@@ -2,6 +2,7 @@ import React from 'react';
 import PropTypes from 'prop-types';
 
 import api from 'shared/utils/api';
+import { queryCache } from 'shared/hooks/api';
 import toast from 'shared/utils/toast';
 import { Button, ConfirmModal } from 'shared/components';
 
@@ -15,6 +16,8 @@ const ProjectBoardIssueDetailsDelete = ({ issue, fetchProject, modalClose }) => 
   const handleIssueDelete = async () => {
     try {
       await api.delete(`/issues/${issue.id}`);
+      queryCache.invalidate(`/issues/${issue.id}`);
+      queryCache.invalidate('/issues');
       await fetchProject();
       modalClose();
     } catch (error) {

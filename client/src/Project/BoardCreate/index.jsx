@@ -2,7 +2,7 @@ import React from 'react';
 import PropTypes from 'prop-types';
 
 import toast from 'shared/utils/toast';
-import useApi from 'shared/hooks/api';
+import useApi, { queryCache } from 'shared/hooks/api';
 import { Form } from 'shared/components';
 
 import { FormElement, FormHeading, FormSubHeading, Actions, ActionButton } from './Styles';
@@ -30,6 +30,9 @@ const BoardCreate = ({ fetchProject, fetchBoards, onCreate, modalClose }) => {
       onSubmit={async (values, form) => {
         try {
           await createBoard(values);
+          queryCache.invalidate(
+            (key) => key === '/project' || key === '/projects' || key.startsWith('/issues'),
+          );
           // The new board is set active server-side; refresh both the active
           // board and the switcher list, then drop the user into it.
           await fetchProject();

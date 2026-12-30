@@ -1,5 +1,6 @@
 import useQuery from './query';
 import useMutation from './mutation';
+import { queryCache } from './cache';
 
 /* eslint-disable react-hooks/rules-of-hooks */
 export default {
@@ -9,3 +10,5 @@ export default {
   patch: (...args) => useMutation('patch', ...args),
   delete: (...args) => useMutation('delete', ...args),
 };
+
+export { queryCache };
