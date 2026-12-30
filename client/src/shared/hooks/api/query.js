@@ -4,6 +4,7 @@ import { isEqual } from 'lodash';
 import api from 'shared/utils/api';
 import useMergeState from 'shared/hooks/mergeState';
 import useDeepCompareMemoize from 'shared/hooks/deepCompareMemoize';
+import { queryCache } from './cache';
 
 const useQuery = (url, propsVariables = {}, options = {}) => {
   const { lazy = false, cachePolicy = 'cache-first' } = options;
@@ -12,18 +13,20 @@ const useQuery = (url, propsVariables = {}, options = {}) => {
   const propsVariablesMemoized = useDeepCompareMemoize(propsVariables);
 
   const isSleeping = lazy && !wasCalled.current;
-  const isCacheAvailable = cache[url] && isEqual(cache[url].apiVariables, propsVariables);
-  const canUseCache = isCacheAvailable && cachePolicy !== 'no-cache' && !wasCalled.current;
+  const cachedEntry =
+    !wasCalled.current && cachePolicy !== 'no-cache' ? queryCache.get(url) : undefined;
+  const isCacheAvailable = cachedEntry && isEqual(cachedEntry.apiVariables, propsVariables);
+  const canUseCache = Boolean(isCacheAvailable);
 
   const [state, mergeState] = useMergeState({
-    data: canUseCache ? cache[url].data : null,
+    data: canUseCache ? cachedEntry.data : null,
     error: null,
     isLoading: !lazy && !canUseCache,
     variables: {},
   });
 
   const makeRequest = useCallback(
-    newVariables => {
+    (newVariables) => {
       const variables = { ...state.variables, ...(newVariables || {}) };
       const apiVariables = { ...propsVariablesMemoized, ...variables };
 
@@ -35,12 +38,16 @@ const useQuery = (url, propsVariables = {}, options = {}) => {
         mergeState({ variables });
       }
 
+      const requestGeneration = queryCache.getGeneration();
+
       api.get(url, apiVariables).then(
-        data => {
-          cache[url] = { data, apiVariables };
+        (data) => {
+          if (queryCache.getGeneration() !== requestGeneration) return;
+          queryCache.set(url, { data, apiVariables }, requestGeneration);
           mergeState({ data, error: null, isLoading: false });
         },
-        error => {
+        (error) => {
+          if (queryCache.getGeneration() !== requestGeneration) return;
           mergeState({ error, data: null, isLoading: false });
         },
       );
@@ -60,13 +67,18 @@ const useQuery = (url, propsVariables = {}, options = {}) => {
   }, [makeRequest]);
 
   const setLocalData = useCallback(
-    getUpdatedData =>
+    (getUpdatedData) =>
       mergeState(({ data }) => {
         const updatedData = getUpdatedData(data);
-        cache[url] = { ...(cache[url] || {}), data: updatedData };
+        const existingEntry = queryCache.get(url);
+        queryCache.set(url, {
+          apiVariables: propsVariablesMemoized,
+          ...(existingEntry || {}),
+          data: updatedData,
+        });
         return { data: updatedData };
       }),
-    [mergeState, url],
+    [mergeState, url, propsVariablesMemoized],
   );
 
   return [
@@ -78,7 +90,5 @@ const useQuery = (url, propsVariables = {}, options = {}) => {
     makeRequest,
   ];
 };
-
-const cache = {};
 
 export default useQuery;
